@@ -1,12 +1,13 @@
 "use client";
 
 import { useState, useMemo, useEffect, useRef } from "react";
-import { Heart, X, Sparkles, ArrowRight, Check, Camera, Star, Plus, RotateCcw } from "lucide-react";
+import { Heart, X, Sparkles, ArrowRight, Check, Camera, Star, Plus, RotateCcw, Home as HomeIcon, ShoppingBag, Flame, Share2 } from "lucide-react";
 import {
   SWATCH, WEATHER_OPTIONS, OCCASIONS, CUTS_BY_CAT, STARS_TO_UNLOCK_DISCOUNT,
   STYLE_OPTIONS, STYLE_CATALOG,
-  buildOutfits, rankGapFillCandidates, wornScore, detectDominantColor,
+  buildOutfits, rankGapFillCandidates, wornScore, detectDominantColor, fetchItemPhoto,
   loadWardrobe, saveWardrobe, loadStars, addStar, starsThisMonth,
+  computeStreak, hasSeenFirstOutfit, markSeenFirstOutfit,
 } from "../lib/engine";
 
 // The Tansu mark — a single, classic clothes-hanger silhouette.
@@ -30,6 +31,7 @@ function GarmentIcon({ cat, cut, stroke = "#fff", size = 34 }) {
   }
   if (cat === "bottom") {
     if (cut === "shorts") return <svg width={size} height={size} viewBox="0 0 24 24"><path {...s} d="M6 3h12l1 5-1 6h-4l-1-4-1 4H8l-1-6 1-5z"/></svg>;
+    if (cut === "skirt") return <svg width={size} height={size} viewBox="0 0 24 24"><path {...s} d="M7 3h10l3 18H4L7 3z"/><line {...s} x1="7" y1="3" x2="17" y2="3"/></svg>;
     if (cut === "trousers") return <svg width={size} height={size} viewBox="0 0 24 24"><path {...s} d="M6 3h12l0.5 6-0.5 12h-4l-0.5-10-0.5 10H7l-0.5-12L6 3z"/></svg>;
     if (cut === "cargo") return <svg width={size} height={size} viewBox="0 0 24 24"><path {...s} d="M6 3h12l0.5 6-0.5 12h-4l-0.5-10-0.5 10H7l-0.5-12L6 3z"/><rect {...s} x="6.5" y="13" width="2.5" height="3"/><rect {...s} x="15" y="13" width="2.5" height="3"/></svg>;
     return <svg width={size} height={size} viewBox="0 0 24 24"><path {...s} d="M6 3h12l1 6-1 12h-4l-1-9-1 9H8L7 9 6 3z"/><line {...s} x1="9" y1="7" x2="15" y2="7"/></svg>;
@@ -51,15 +53,26 @@ function Swatch({ color }) {
 }
 
 function Tile({ item, active, onClick }) {
+  const [realPhoto, setRealPhoto] = useState(null);
+  useEffect(() => {
+    let cancelled = false;
+    if (!item.photo && item.photoQuery) {
+      fetchItemPhoto(item.photoQuery).then((url) => { if (!cancelled) setRealPhoto(url); });
+    }
+    return () => { cancelled = true; };
+  }, [item.photoQuery, item.photo]);
+
+  const photoSrc = item.photo || realPhoto;
+
   return (
     <button
       onClick={onClick}
       className={`relative aspect-square rounded-2xl flex flex-col items-center justify-center gap-1.5 p-2 transition-all duration-150 ${active ? "scale-105 shadow-[0_8px_20px_-4px_rgba(43,36,32,0.4)] ring-[3px] ring-[#2B2420]" : "ring-1 ring-[#E3D9C4]"}`}
-      style={{ background: item.photo ? undefined : (SWATCH[item.color] || "#ccc") }}
+      style={{ background: photoSrc ? undefined : (SWATCH[item.color] || "#ccc") }}
     >
-      {item.photo && <img src={item.photo} className="absolute inset-0 w-full h-full object-cover rounded-2xl" alt="" />}
+      {photoSrc && <img src={photoSrc} className="absolute inset-0 w-full h-full object-cover rounded-2xl" alt="" onError={() => setRealPhoto(null)} />}
       {active && <div className="absolute inset-0 rounded-2xl bg-[#2B2420]/25" />}
-      <div className="relative z-10"><GarmentIcon cat={item.cat} cut={item.cut} stroke={item.photo ? "#fff" : "#ffffffcc"} /></div>
+      {!photoSrc && <div className="relative z-10"><GarmentIcon cat={item.cat} cut={item.cut} stroke="#ffffffcc" /></div>}
       <span className="relative z-10 text-[10.5px] text-center leading-tight font-semibold px-1.5 py-0.5 rounded" style={{ background: "rgba(255,255,255,0.88)", color: "#2B2420" }}>
         {item.name}
       </span>
@@ -84,6 +97,31 @@ function OutfitPiece({ item }) {
   );
 }
 
+// Persistent bottom nav — replaces scattered text links. This single pattern
+// is the most common navigation shape in successful consumer apps (a fixed
+// tab bar beats ad-hoc "back" links buried in prose).
+function BottomNav({ screen, setScreen }) {
+  const items = [
+    { id: "home", label: "Home", icon: HomeIcon },
+    { id: "today", label: "Today", icon: Sparkles },
+    { id: "gapfill", label: "Buy", icon: ShoppingBag },
+  ];
+  return (
+    <div className="flex border-t border-[#E3D9C4] bg-[#FAF6EC]">
+      {items.map((it) => {
+        const Icon = it.icon;
+        const active = screen === it.id;
+        return (
+          <button key={it.id} onClick={() => setScreen(it.id)} className={`flex-1 flex flex-col items-center gap-0.5 py-3 ${active ? "text-[#2B2420]" : "text-[#B0A691]"}`}>
+            <Icon size={18} strokeWidth={active ? 2.4 : 2} />
+            <span className="text-[10.5px] font-medium">{it.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function Home() {
   const [screen, setScreen] = useState("onboard");
   const [wardrobe, setWardrobe] = useState([]);
@@ -94,6 +132,8 @@ export default function Home() {
   const [outfitIndex, setOutfitIndex] = useState(0);
   const [note, setNote] = useState("");
   const [selectedStyle, setSelectedStyle] = useState("casual");
+  const [showFirstOutfit, setShowFirstOutfit] = useState(false);
+  const [shareNote, setShareNote] = useState("");
 
   const [pendingPhoto, setPendingPhoto] = useState(null);
   const [pendingColor, setPendingColor] = useState(null);
@@ -171,7 +211,27 @@ export default function Home() {
   const score = useMemo(() => wornScore(wardrobe), [wardrobe]);
   const current = outfits.length ? outfits[outfitIndex % outfits.length] : null;
   const starCount = starsThisMonth(stars);
+  const streak = useMemo(() => computeStreak(stars), [stars]);
   const topPick = gapFill[0];
+
+  // First real outfit ever shown → one-time celebration, not repeated.
+  useEffect(() => {
+    if (screen === "today" && current && !hasSeenFirstOutfit()) {
+      setShowFirstOutfit(true);
+      markSeenFirstOutfit();
+      const t = setTimeout(() => setShowFirstOutfit(false), 3200);
+      return () => clearTimeout(t);
+    }
+  }, [screen, current]);
+
+  const shareScore = async () => {
+    const text = `My closet: ${wardrobe.length} pieces → ${Math.round(score * wardrobe.length)} outfits (worn score ${score}). tansu-seven.vercel.app`;
+    if (navigator.share) {
+      try { await navigator.share({ text }); } catch { /* user cancelled */ }
+    } else {
+      try { await navigator.clipboard.writeText(text); setShareNote("Copied — paste it anywhere."); setTimeout(() => setShareNote(""), 2000); } catch {}
+    }
+  };
 
   const react = (dir) => {
     if (!current) return;
@@ -267,10 +327,26 @@ export default function Home() {
           {screen === "home" && (
             <>
               <div className="bg-[#2B2420] text-[#FAF6EC] rounded p-5 mb-4">
-                <p className="text-[12.5px] text-[#C9BBA0] mb-1">Worn score</p>
-                <p className="text-[34px] leading-none" style={{ fontFamily: "'Newsreader', Georgia, serif" }}>{score}<span className="text-[16px] text-[#C9BBA0]"> outfits / item</span></p>
+                <div className="flex items-start justify-between">
+                  <div>
+                    <p className="text-[12.5px] text-[#C9BBA0] mb-1">Worn score</p>
+                    <p className="text-[34px] leading-none" style={{ fontFamily: "'Newsreader', Georgia, serif" }}>{score}<span className="text-[16px] text-[#C9BBA0]"> outfits / item</span></p>
+                  </div>
+                  <button onClick={shareScore} className="flex items-center gap-1 text-[#C9BBA0] text-[11.5px] border border-[#4A423A] rounded-full px-2.5 py-1">
+                    <Share2 size={12} /> Share
+                  </button>
+                </div>
                 <p className="text-[11.5px] text-[#A0977F] mt-2">The higher this climbs, the less time you'll spend deciding.</p>
+                {shareNote && <p className="text-[11.5px] text-[#C9A876] mt-1.5">{shareNote}</p>}
               </div>
+
+              {streak > 0 && (
+                <div className="flex items-center gap-2 bg-[#F1EBDB] rounded p-3 mb-4">
+                  <Flame size={17} className="text-[#A47551]" fill="#A47551" />
+                  <p className="text-[13.5px] text-[#33302B]"><span className="font-semibold">{streak}-day streak</span> — wear something you own today to keep it going.</p>
+                </div>
+              )}
+
               <div className="bg-white border border-[#E3D9C4] rounded p-4 mb-4">
                 <div className="flex items-center gap-2 mb-2">
                   <Star size={15} className="text-[#A47551]" fill={starCount > 0 ? "#A47551" : "none"} />
@@ -293,15 +369,18 @@ export default function Home() {
                   </div>
                 </div>
               )}
-              <div className="flex gap-2">
-                <button onClick={() => setScreen("today")} className="flex-1 bg-[#2B2420] text-[#FAF6EC] text-[13.5px] py-2.5 rounded-sm flex items-center justify-center gap-1.5">Today's outfit <ArrowRight size={14} /></button>
-                <button onClick={() => setScreen("onboard")} className="flex-1 border border-[#D6CBB6] text-[#71675A] text-[13.5px] py-2.5 rounded-sm flex items-center justify-center gap-1.5"><Camera size={14} /> Add pieces</button>
-              </div>
+              <button onClick={() => setScreen("onboard")} className="w-full border border-[#D6CBB6] text-[#71675A] text-[13.5px] py-2.5 rounded-sm flex items-center justify-center gap-1.5"><Camera size={14} /> Add pieces</button>
             </>
           )}
 
           {screen === "today" && (
             <>
+              {showFirstOutfit && (
+                <div className="bg-[#5B6E52] text-white rounded p-3 mb-3 flex items-center gap-2">
+                  <Sparkles size={16} />
+                  <p className="text-[13px] font-medium">Your first outfit — built from what you already own.</p>
+                </div>
+              )}
               <button onClick={useMyWeather} disabled={locating} className="w-full mb-3 flex items-center justify-center gap-1.5 py-2 rounded-full border border-[#D6CBB6] text-[#71675A] text-[12.5px] disabled:opacity-60">
                 📍 {locating ? "Finding your weather…" : weatherSource === "auto" && autoTemp != null ? `${Math.round(autoTemp)}°F at your location` : "Use my current weather"}
               </button>
@@ -318,7 +397,7 @@ export default function Home() {
                 ))}
               </div>
 
-              {!current && <div className="py-10 text-center text-[#71675A] text-[13.5px]">Nothing fits {occasion} + {weather} yet.<br /><span className="text-[#A47551]">Check "the one that ends the most decisions".</span></div>}
+              {!current && <div className="py-10 text-center text-[#71675A] text-[13.5px]">Nothing fits {occasion} + {weather} yet.<br /><span className="text-[#A47551]">Check "Buy" below.</span></div>}
               {current && (
                 <div>
                   <div className="flex flex-col gap-2 mb-4">
@@ -334,11 +413,6 @@ export default function Home() {
                   {note && <p className="text-[12px] text-[#A47551] mt-2 text-center italic">{note}</p>}
                 </div>
               )}
-
-              <div className="flex justify-between mt-6">
-                <button onClick={() => setScreen("home")} className="text-[12.5px] text-[#71675A] flex items-center gap-1"><RotateCcw size={12} /> Back home</button>
-                <button onClick={() => setScreen("gapfill")} className="text-[12.5px] text-[#A47551] italic flex items-center gap-1" style={{ fontFamily: "'Newsreader', Georgia, serif" }}>What's worth buying <ArrowRight size={12} /></button>
-              </div>
             </>
           )}
 
@@ -359,10 +433,11 @@ export default function Home() {
                 </a>
               ))}
               {gapFill.length === 0 && <p className="text-[#71675A] text-[13.5px]">Add a few pieces first.</p>}
-              <button onClick={() => setScreen("home")} className="w-full mt-2 py-2.5 rounded-sm border border-[#D6CBB6] text-[#71675A] text-[13px]">Back home</button>
             </>
           )}
         </div>
+
+        {screen !== "onboard" && <BottomNav screen={screen} setScreen={setScreen} />}
       </div>
     </div>
   );
