@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo, useEffect, useRef } from "react";
-import { Heart, X, Sparkles, ArrowRight, Check, Camera, Star, Plus, RotateCcw, Home as HomeIcon, ShoppingBag, Flame, Share2 } from "lucide-react";
+import { Heart, X, Sparkles, ArrowRight, ArrowLeft, Check, Camera, Star, Plus, RotateCcw, Home as HomeIcon, ShoppingBag, Flame, Share2 } from "lucide-react";
 import {
   SWATCH, WEATHER_OPTIONS, OCCASIONS, CUTS_BY_CAT, STARS_TO_UNLOCK_DISCOUNT,
   STYLE_OPTIONS, STYLE_CATALOG,
@@ -86,13 +86,24 @@ function Tile({ item, active, onClick }) {
 }
 
 function OutfitPiece({ item }) {
+  const [realPhoto, setRealPhoto] = useState(null);
+  useEffect(() => {
+    let cancelled = false;
+    if (!item.photo && item.photoQuery) {
+      fetchItemPhoto(item.photoQuery).then((url) => { if (!cancelled) setRealPhoto(url); });
+    }
+    return () => { cancelled = true; };
+  }, [item.photoQuery, item.photo]);
+
+  const photoSrc = item.photo || realPhoto;
+
   return (
-    <div className="flex items-center gap-3 bg-white rounded-xl p-2.5 border border-[#E3D9C4]">
-      <div className="w-12 h-12 rounded-lg flex items-center justify-center shrink-0 relative overflow-hidden" style={{ background: item.photo ? undefined : SWATCH[item.color] }}>
-        {item.photo && <img src={item.photo} className="absolute inset-0 w-full h-full object-cover" alt="" />}
-        <div className="relative z-10"><GarmentIcon cat={item.cat} cut={item.cut} stroke="#fff" size={22} /></div>
+    <div className="flex items-center gap-3.5 bg-white rounded-xl p-3 border border-[#E3D9C4]">
+      <div className="w-16 h-16 rounded-lg flex items-center justify-center shrink-0 relative overflow-hidden" style={{ background: photoSrc ? undefined : SWATCH[item.color] }}>
+        {photoSrc && <img src={photoSrc} className="absolute inset-0 w-full h-full object-cover" alt="" onError={() => setRealPhoto(null)} />}
+        {!photoSrc && <GarmentIcon cat={item.cat} cut={item.cut} stroke="#fff" size={26} />}
       </div>
-      <span className="text-[14px] text-[#33302B] font-medium">{item.name}</span>
+      <span className="text-[15px] text-[#33302B] font-medium">{item.name}</span>
     </div>
   );
 }
@@ -197,11 +208,16 @@ export default function Home() {
     reader.readAsDataURL(file);
   };
   const addPhotoItem = () => {
-    if (!pendingPhoto || !pendingName.trim()) return;
-    setWardrobe((w) => [...w, { id: `photo-${Date.now()}`, name: pendingName.trim(), cat: pendingCat, cut: pendingCut, color: pendingColor || "grey", formality: 3, season: ["mild", "cold", "hot"], photo: pendingPhoto }]);
+    if (!pendingPhoto) return;
+    const finalName = pendingName.trim() || `${pendingCut} (${pendingColor || "photo"})`;
+    setWardrobe((w) => [...w, { id: `photo-${Date.now()}`, name: finalName, cat: pendingCat, cut: pendingCut, color: pendingColor || "grey", formality: 3, season: ["mild", "cold", "hot"], photo: pendingPhoto }]);
     setStars(addStar());
     setNote("+1 star for a real photo — that's what makes your outfits actually yours.");
     setTimeout(() => setNote(""), 2200);
+    setPendingPhoto(null); setPendingColor(null); setPendingName("");
+    if (fileInput.current) fileInput.current.value = "";
+  };
+  const cancelPendingPhoto = () => {
     setPendingPhoto(null); setPendingColor(null); setPendingName("");
     if (fileInput.current) fileInput.current.value = "";
   };
@@ -252,6 +268,9 @@ export default function Home() {
 
         <div className="px-7 pt-8 pb-5">
           <div className="flex items-center gap-2 mb-1">
+            {screen === "onboard" && wardrobe.length > 0 && (
+              <button onClick={() => setScreen("home")} className="mr-1 text-[#71675A]"><ArrowLeft size={16} /></button>
+            )}
             <TansuMark size={20} />
             <p className="text-[13px] text-[#A47551] italic" style={{ fontFamily: "'Newsreader', Georgia, serif" }}>tansu.</p>
           </div>
@@ -289,7 +308,7 @@ export default function Home() {
               </div>
 
               <div className="bg-white border border-dashed border-[#D6CBB6] rounded-xl p-3 mb-2">
-                <input ref={fileInput} type="file" accept="image/*" capture="environment" onChange={handlePhoto} className="hidden" id="photoInput" />
+                <input ref={fileInput} type="file" accept="image/*" onChange={handlePhoto} className="hidden" id="photoInput" />
                 {!pendingPhoto && (
                   <label htmlFor="photoInput" className="flex items-center justify-center gap-2 py-2 cursor-pointer text-[#A47551] text-[13px]">
                     <Camera size={18} /> Or add a real photo (+1 star)
@@ -307,6 +326,7 @@ export default function Home() {
                         <select value={pendingCut} onChange={(e) => setPendingCut(e.target.value)} className="text-[11.5px] bg-[#FFF6EA] border border-[#E3D9C4] rounded px-1.5 py-1">
                           {CUTS_BY_CAT[pendingCat].map((c) => <option key={c} value={c}>{c}</option>)}
                         </select>
+                        <button onClick={cancelPendingPhoto} className="text-[#8A7A70] rounded px-2.5 text-[12px]">Cancel</button>
                         <button onClick={addPhotoItem} className="bg-[#2B2420] text-[#FAF6EC] rounded px-2.5 flex items-center gap-1 text-[12px]"><Plus size={13} /> Add</button>
                       </div>
                     </div>
@@ -315,9 +335,20 @@ export default function Home() {
               </div>
               {note && <p className="text-[12px] text-[#A47551] text-center italic mb-2">{note}</p>}
 
+              {wardrobe.filter((i) => i.photo).length > 0 && (
+                <div className="mb-4">
+                  <p className="text-[12.5px] text-[#71675A] mb-2">Your photos ({wardrobe.filter((i) => i.photo).length}):</p>
+                  <div className="grid grid-cols-3 gap-2.5">
+                    {wardrobe.filter((i) => i.photo).map((item) => (
+                      <Tile key={item.id} item={item} active={true} onClick={() => toggle(item)} />
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <div className="flex items-center justify-between mt-4">
                 <span className="text-[13px] text-[#71675A]">{wardrobe.length} pieces</span>
-                <button disabled={wardrobe.length < 4} onClick={() => setScreen("home")} className="flex items-center gap-1.5 bg-[#2B2420] disabled:bg-[#D6CBB6] text-[#FAF6EC] text-[13.5px] px-5 py-2.5 rounded-sm">
+                <button disabled={wardrobe.length < 4} onClick={() => setScreen("today")} className="flex items-center gap-1.5 bg-[#2B2420] disabled:bg-[#D6CBB6] text-[#FAF6EC] text-[13.5px] px-5 py-2.5 rounded-sm">
                   Continue <ArrowRight size={14} />
                 </button>
               </div>
