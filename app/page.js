@@ -138,7 +138,7 @@ export default function Home() {
   const [wardrobe, setWardrobe] = useState([]);
   const [stars, setStars] = useState([]);
   const [weather, setWeather] = useState("mild");
-  const [occasion, setOccasion] = useState("work");
+  const [occasion, setOccasion] = useState("casual");
   const [likedColors, setLikedColors] = useState({});
   const [outfitIndex, setOutfitIndex] = useState(0);
   const [note, setNote] = useState("");
@@ -223,7 +223,7 @@ export default function Home() {
   };
 
   const outfits = useMemo(() => buildOutfits(wardrobe, weather, occasion, likedColors), [wardrobe, weather, occasion, likedColors]);
-  const gapFill = useMemo(() => (wardrobe.length ? rankGapFillCandidates(wardrobe) : []), [wardrobe]);
+  const gapFill = useMemo(() => (wardrobe.length ? rankGapFillCandidates(wardrobe, weather) : []), [wardrobe, weather]);
   const score = useMemo(() => wornScore(wardrobe), [wardrobe]);
   const current = outfits.length ? outfits[outfitIndex % outfits.length] : null;
   const starCount = starsThisMonth(stars);
