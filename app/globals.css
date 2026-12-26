@@ -11,3 +11,13 @@
 .hero-art>.editorial-photo img{object-position:center 73%}.reference-label{position:absolute;bottom:5px;right:5px;padding:2px 6px;background:#faf6ecee;color:#2b2420;border-radius:5px;font-size:10px;line-height:1.4;font-weight:650}.mini-look .reference-label{display:none}
 
 .value-grid .editorial-photo img{object-position:center 20%}#today-context{scroll-margin-top:15px}@media(max-width:800px){.today-dashboard>aside>section:first-child{order:0}.today-dashboard .look-grid{margin:12px 0}.today-dashboard .look-piece .garment{aspect-ratio:.95}}
+
+/* Visual wardrobe selector and persistent single next action */
+.catalog-search{margin:15px 0 8px}.catalog-search input{width:100%;background:#fffdf7}
+.more-pieces{width:100%;margin-top:14px}
+.taste-box{border-top:1px solid var(--border,#e3d9c4);margin-top:18px;padding-top:16px}
+.selection-bar{position:sticky;bottom:78px;z-index:9;background:#faf6ec;box-shadow:0 8px 35px #2b242025;border:1px solid #d4c4ac;border-radius:14px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px auto 0}
+.selection-bar small{display:block;color:#71675a;margin-top:4px;font-size:12px}
+.selection-bar .button{white-space:nowrap}
+.editorial-sources{margin:14px 0;font-size:13px;color:#71675a}.editorial-sources a{display:block;margin-top:8px;text-decoration:underline}
+@media(max-width:600px){.selection-bar{bottom:76px;margin-inline:-5px;padding:10px}.selection-bar .button{padding:11px 12px;font-size:13px}.selection-bar strong{font-size:13px}.selection-bar small{font-size:11px}}
