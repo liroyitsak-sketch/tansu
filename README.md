@@ -1,131 +1,48 @@
-# Tansu — read this like you're 5
+# Tansu — Stop staring at your closet.
 
-## What is this thing?
+An editorial, mobile-first wardrobe and outfit planner. The free recommendation system is deterministic, not AI. Existing Tansu wardrobes are read from the original localStorage key.
 
-Imagine your closet, but a tiny robot lives inside it. Every morning the robot
-looks at your clothes and says "wear this shirt with these pants and these
-shoes." Then, once a week, the robot says "if you buy ONE more thing, I can
-make you way more outfits — here's exactly what to buy."
+## Run
+Node 20+.
+```sh
+npm ci
+npm test
+npm run dev
+npm run build
+npm start
+```
 
-That's the whole app. Two screens. One robot brain (which is really just math,
-not magic — it counts outfit combinations).
+Pages: landing (/), app (/app), /app?demo=1 (non-persistent sample), /privacy, /terms, /cookies, /affiliate-disclosure. App navigation: Home, Today, Buy; wardrobe editing via Add pieces.
 
-## What's in this folder?
+## Environment (Vercel)
+Copy .env.example to .env.local. Never commit secret values.
+- NEXT_PUBLIC_SITE_URL: canonical origin.
+- NEXT_PUBLIC_AMAZON_ASSOCIATE_TAG: approved Amazon Associates US tracking tag. Without it, retailer searches are untagged.
+- PEXELS_API_KEY: server-only; optional Pexels search route. Do not reuse the previously exposed key; revoke/rotate it in Pexels.
+- OPENAI_API_KEY, OPENAI_MODEL: server-side only.
+- STYLIST_ENABLED=false and STYLIST_ACCESS_TOKEN: private development gate; do not publish as a customer auth mechanism. Production Premium needs authentication, entitlement, rate limiting, usage limits and billing.
 
-- `app/page.js` — the screens you see and tap
-- `lib/engine.js` — the robot brain (the actual math that picks outfits)
-- `package.json` — a shopping list of tools the app needs to run
+## Product rules
+Outfit combinations use unique garment IDs, compatible colour pairs, occasion minimum formality, top/bottom gap <=1, shoe/bottom gap <=2, weather seasons. Beach forces warm; cold requires season-appropriate outerwear if any is owned. Mild optionally adds outerwear. Worn score uses distinct outfits across eligible occasions in the selected weather divided by number of pieces. Buy performs a set difference between pre- and post-addition valid combinations and shows examples. Candidate garments are generic concepts, not verified products or prices; retailer search links do not claim exact availability. Rankings ignore commissions.
 
-You don't need to understand the code to use it. You just need to follow the
-steps below, in order, like a recipe.
+Photos are resized and stored in IndexedDB, not analytics. LocalStorage stores wardrobe metadata, preferences, events (only with consent), stars, and daily outfit logs. Older data-URL photos remain readable. There is no sync or account backend yet. Free wardrobe is currently not artificially restricted. Sample mode is not saved. One star per saved real photo; monthly reset; proposed 10-star 15% reward remains unavailable until commercial agreement. No cash value. Streak is based on outfit logging.
 
----
+## Photography
+Landing editorial Pexels sources: https://www.pexels.com/photo/clothes-hanging-on-a-clothing-rack-8581406/ and https://www.pexels.com/photo/woman-wearing-coat-on-a-street-19243492/. Stock imagery is illustrative; wardrobe placeholders use clearly labeled curated examples where available or original drawn garment icons to avoid passing off an unrelated stock image as an owned item. Personal outfit photos come from user uploads. Pexels search endpoint is optional and should only be used after reviewing image relevance and rights.
 
-## Part 1 — See it on your own computer (5 minutes)
+## Launch checklist
+- Connect existing GitHub repository to Vercel; select Next.js, repository root, production branch main.
+- Set canonical domain and DNS, verify SSL, sitemap and indexability.
+- Rotate previously exposed Pexels credential, configure server-only replacement; review photo rights.
+- Approve Amazon Associates use of site + correct country tracking tag; add verified individual product links from approved feeds; support Rakuten, Awin, CJ via per-candidate link mapping.
+- Confirm affiliate and cookie language, entity/contact, jurisdiction and data retention with counsel before launch.
+- Define Premium price; implement Supabase authentication, payment and entitlements; enable gated AI only after security and cost review.
+- Activate 15% reward only after a signed retailer agreement; provide redemption terms.
+- Connect first-party consent-aware analytics backend (local event log is currently an integration stub).
+- Test real mobile photo uploads, browser storage limits, location permission, PWA installation, offline reload, screen reader, WCAG AA, Lighthouse 90+ and all external links using the deployed URL.
 
-You need one free tool called **Node.js** installed on your computer first.
+## Research
+Whering: daily outfit suggestions and shuffle reduce decision overhead; Acloset: weather/occasion and easy uploads. Tansu focuses on a fast first outfit and interpretable wardrobe purchase impact rather than copying either app's interface. The design is original.
 
-1. Go to https://nodejs.org and download the button that says "LTS." Install
-   it like any other program (click Next, Next, Finish).
-2. Open the folder you downloaded (this one) in a **Terminal** (Mac) or
-   **Command Prompt** (Windows). Easiest way: on Mac, right-click the folder
-   → "New Terminal at Folder." On Windows, type `cmd` in the folder's address
-   bar and hit Enter.
-3. Type this and press Enter:
-   ```
-   npm install
-   ```
-   This downloads all the tools the shopping list (`package.json`) asked for.
-   Wait for it to finish (30 seconds to a few minutes).
-4. Type this and press Enter:
-   ```
-   npm run dev
-   ```
-5. Open your web browser and go to: `http://localhost:3000`
-
-You should see the app. Tap 8 items, see your outfit, see the "one thing to
-buy" screen. If something looks broken, copy the red error text from the
-terminal and paste it back to Claude — that's the fastest way to fix it.
-
----
-
-## Part 2 — Put it on the real internet, free (15 minutes)
-
-We'll use a free service called **Vercel**. It's built by the same people who
-made the tool this app is built with (Next.js), so it just works — no config.
-
-1. Go to https://github.com and make a free account if you don't have one.
-2. Create a new empty repository (button usually says "New"). Name it
-   `tansu`. Don't add a README when it asks — you already have one.
-3. Back in your Terminal, inside this folder, type these one at a time:
-   ```
-   git init
-   git add .
-   git commit -m "first version"
-   git branch -M main
-   git remote add origin <the URL GitHub showed you after step 2>
-   git push -u origin main
-   ```
-   (GitHub shows you that exact URL on the page right after you create the
-   repository — copy-paste it in place of `<...>`.)
-4. Go to https://vercel.com and sign up using your GitHub account (one
-   click, no separate password).
-5. Click "Add New Project," pick the `tansu` repository you just pushed,
-   and click "Deploy." Don't change any settings — the defaults are correct
-   for this app.
-6. Wait about a minute. Vercel gives you a real web address, like
-   `tansu-yourname.vercel.app`. Open it on your phone. That's it — it's
-   live, on the internet, for free, forever (Vercel's free tier is genuinely
-   free for a project this size).
-
-You now have a real, working, live product. Send the link to 5 friends today.
-
----
-
-## Part 3 — How this actually makes money
-
-Right now, the "one thing to buy" screen links to a plain Google Shopping
-search for that item. That already works — if someone clicks it and buys
-something, you currently earn $0, because there's no affiliate account
-attached yet. Here's how to fix that, cheapest and fastest first:
-
-1. **Sign up for Amazon Associates** (free, https://affiliate-program.amazon.com).
-   Approval usually takes a day or two. Once approved, they give you a
-   personal tracking code (like `?tag=yourname-20`).
-2. In `lib/engine.js`, find the `CANDIDATE_POOL` list near the top. Change
-   each `buyUrl` to an Amazon search link with your tag added, for example:
-   ```
-   buyUrl: "https://www.amazon.com/s?k=beige+suede+sneakers&tag=yourname-20"
-   ```
-3. Push the change (`git add .`, `git commit -m "add affiliate links"`,
-   `git push`) — Vercel automatically re-publishes the site within about a
-   minute, every time you push. You never have to redeploy by hand.
-4. Now, every time someone clicks the top recommendation and buys the item
-   within 24 hours, you earn a small commission automatically. No extra code,
-   no extra work.
-
-**Realistic expectation, stated plainly (see the earlier business report):**
-this alone will not make you $1,000,000. Fashion affiliate commissions
-typically run somewhere between 0.5% and 15% depending on the retailer, and
-you'll need real traffic (thousands of active people) before this adds up to
-meaningful money. Treat this as your **first dollar**, not your business
-model — the report's actual recommendation is to use this working app as
-proof, then pitch the same underlying engine (the gap-fill math in
-`engine.js`) to a real clothing retailer as a paid feature for their own
-website. That's a sales conversation, not a coding task, and it's the part
-of "the whole job" that only you can do — nobody can click "sign a $5,000/month
-contract" for you.
-
----
-
-## Part 4 — What to do this week, in order
-
-1. Deploy it (Part 2) today.
-2. Send it to 10 people you know. Watch whether they come back tomorrow
-   without you reminding them — that's the real test, per the earlier report.
-3. Sign up for Amazon Associates (Part 3) while you wait for people to try it.
-4. Ask everyone who tries it one question: "would you pay $8/month for this
-   telling you what to wear every day?" Write down the yes/no answers.
-5. Come back to this chat with what you learned — I'll help with whatever's
-   next, whether that's adding real photo upload, a login system, or drafting
-   the outreach email to a retailer.
+Style inspiration stock photo IDs (Pexels): 37435838, 27496865, 31899376, 16238583, 23531833, 37166938, 8194643. Images are illustrative editorial references, not endorsements or products available for purchase.
+Generic reference garment Pexels photos: 4109798 (denim), 28576622 (white shirt), 27609337 (loafers), clearly marked Example. All curated images are stored locally as optimized WebP for reliable loading. Newsreader is self-hosted via the OFL-licensed package.

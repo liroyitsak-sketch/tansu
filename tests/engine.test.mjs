@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {buildOutfits,uniqueOutfits,rankGapFillCandidates,wornScore,computeStreak,starsThisMonth} from '../lib/engine.js';
+const i=(id,cat,color,formality,season=['hot','mild','cold'],cut=cat)=>({id,name:id,cat,color,formality,season,cut});
+const base=[i('t','top','white',4),i('b','bottom','navy',4),i('s','shoe','black',4)];
+test('correct formal match and no duplicate across occasions',()=>{assert.equal(buildOutfits(base,'mild','wedding').length,1);assert.equal(uniqueOutfits(base,'mild').size,1);assert.equal(wornScore(base),.3)});
+test('occasion minimum, formality gap, season and warm beach',()=>{assert.equal(buildOutfits([i('t','top','white',2),...base.slice(1)],'mild','work').length,0);assert.equal(buildOutfits(base,'mild','beach').length,0);assert.equal(buildOutfits(base,'hot','beach').length,1);assert.equal(buildOutfits([i('t','top','white',4,['cold']),...base.slice(1)],'hot','work').length,0)});
+test('colour incompatibility across every garment',()=>{assert.equal(buildOutfits([i('t','top','olive',3),i('b','bottom','brown',3),i('s','shoe','white',3)],'mild','work').length,0)});
+test('cold outerwear required when owned, must be seasonal',()=>{assert.equal(buildOutfits([...base,i('o','outer','camel',4,['mild'])],'cold','work').length,0);assert.equal(buildOutfits([...base,i('o','outer','camel',4,['cold'])],'cold','work')[0].outer.id,'o');assert.equal(buildOutfits(base,'cold','work').length,1)});
+test('buy suggestions count new unique outfits and match weather',()=>{const r=rankGapFillCandidates(base,'hot');assert.ok(r.length);for(const x of r){assert.ok(x.unlocked>0);assert.ok(x.candidate.season.includes('hot'));const previous=uniqueOutfits(base,'hot');const next=uniqueOutfits([...base,x.candidate],'hot');assert.equal(x.unlocked,[...next.keys()].filter(k=>!previous.has(k)).length)}assert.ok(r.every((v,j)=>j===0||r[j-1].unlocked>=v.unlocked))});
+test('colour feedback affects ranking deterministically',()=>{const two=[...base,i('t2','top','camel',4)];assert.equal(buildOutfits(two,'mild','work',{camel:2})[0].top.id,'t2');assert.equal(buildOutfits(two,'mild','work',{camel:-2})[0].top.id,'t')});
+test('grace streak yesterday and monthly reset',()=>{const y=new Date();y.setDate(y.getDate()-1);assert.equal(computeStreak([y.toISOString()]),1);const old=new Date();old.setMonth(old.getMonth()-2);assert.equal(starsThisMonth([new Date().toISOString(),old.toISOString()]),1)});

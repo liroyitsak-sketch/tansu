@@ -1,0 +1,1 @@
+export default function sitemap(){const base=process.env.NEXT_PUBLIC_SITE_URL||"https://tansu-seven.vercel.app";return ["","/app","/privacy","/terms","/cookies","/affiliate-disclosure"].map(path=>({url:base+path,changeFrequency:path===""?"weekly":"monthly"}))}
