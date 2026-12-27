@@ -26,3 +26,18 @@ test('department preference filters shopping and retailer query without excludin
 
 import {ARTICLES,seasonalArticles} from '../lib/articles.js';
 test('seasonal articles have real images and valid catalog references',()=>{const ids=new Set([...catalogItems(STYLE_CATALOG),...CANDIDATE_POOL].map(x=>x.id));assert.equal(new Set(ARTICLES.map(a=>a.slug)).size,ARTICLES.length);for(const a of ARTICLES){assert.ok(existsSync(new URL('../public/photos/'+a.image+'.webp',import.meta.url)),a.slug);for(const id of a.items)assert.ok(ids.has(id),a.slug+': '+id)}assert.equal(seasonalArticles(12)[0].season,'Holiday');assert.equal(seasonalArticles(4)[0].season,'Spring')});
+test('switch from casual to streetwear reprioritizes owned pieces without changing eligibility',()=>{
+ const items=[...STYLE_CATALOG.casual,...STYLE_CATALOG.urban];
+ const casual=buildOutfits(items,'mild','casual',{}, {style:'casual',mode:'balanced'});
+ const street=buildOutfits(items,'mild','casual',{}, {style:'urban',mode:'balanced'});
+ assert.ok(casual.length>1);assert.notEqual(casual[0].id,street[0].id);
+ assert.equal(street[0].bottom.cut,'cargo');assert.equal(street[0].top.cut,'sweatshirt');
+ assert.deepEqual(new Set(casual.map(x=>x.id)),new Set(street.map(x=>x.id)));
+ assert.ok(street[0].styleMatched);
+});
+test('limited wardrobe stays honest when changing style',()=>{
+ const three=STYLE_CATALOG.casual.filter(p=>['cas1','cas2','cas4'].includes(p.id));
+ const a=buildOutfits(three,'mild','casual',{}, {style:'casual',mode:'balanced'});
+ const b=buildOutfits(three,'mild','casual',{}, {style:'tailored',mode:'balanced'});
+ assert.equal(a.length,1);assert.equal(b.length,1);assert.equal(a[0].id,b[0].id);assert.equal(b[0].styleMatched,false);
+});
