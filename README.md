@@ -65,3 +65,9 @@ Nine editorial guides are available at /journal; content is in lib/articles.js. 
 **Optional Google cloud accounts:** Create a Supabase project and execute supabase/schema.sql once via its SQL editor. Enable Google OAuth in Supabase/Google Cloud, register the Supabase callback and app redirect URL https://tansu-seven.vercel.app/app, set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY (publishable/anon only), then redeploy. Never expose the service role key. Test two accounts, private bucket access, revision conflicts, backup and restore, sign out and guest separation before enabling publicly. Backup is explicit (save/load), not automatic sync. Old image revisions are retained privately pending a deletion/retention workflow. Account deletion and cross-user consent analytics require implementation before commercial launch. Until credentials are supplied, the app stays in guest mode and no images are transmitted to Supabase.
 
 **Commercial hosting:** Keep Vercel for non-commercial evaluation; verify plan and switch to a commercial-eligible plan or migrate before activating monetisation. No paid infrastructure changes were made.
+
+## Onboarding and live style switching
+- First-time flow: clothing preference and aesthetic, guided selection of at least one top, bottom and shoes, then the Today outfit with immediately visible style chips and an optional best-next-purchase card.
+- Changes to outfit style rerank owned items without overriding the existing weather, colour or formality eligibility rules. When there is only one valid outfit, or no strong style match, the app explains why.
+- Preview the complete first-time flow without changing real wardrobe data: `/app?demo=1&setup=1`. The populated outfit demo is `/app?demo=1`.
+- The purchase recommendation displays the counted number of new outfits; Buy previews clearly mark the hypothetical new piece. Merchant checkout buttons appear only for verified affiliate offers.
