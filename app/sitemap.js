@@ -1,1 +1,2 @@
-export default function sitemap(){const base=process.env.NEXT_PUBLIC_SITE_URL||"https://tansu-seven.vercel.app";return ["","/app","/privacy","/terms","/cookies","/affiliate-disclosure"].map(path=>({url:base+path,changeFrequency:path===""?"weekly":"monthly"}))}
+import {ARTICLES} from "../lib/articles";
+export default function sitemap(){const base=process.env.NEXT_PUBLIC_SITE_URL||"https://tansu-seven.vercel.app";return [...["","/app","/journal","/privacy","/terms","/cookies","/affiliate-disclosure"].map(path=>({url:base+path,changeFrequency:path===""||path==="/journal"?"weekly":"monthly"})),...ARTICLES.map(a=>({url:base+"/journal/"+a.slug,lastModified:a.published,changeFrequency:"monthly"}))]}
