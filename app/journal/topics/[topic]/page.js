@@ -1,0 +1,9 @@
+import {notFound} from "next/navigation";
+import {Header,Footer} from "../../../../components/SiteChrome";
+import {ArticleCard} from "../../../../components/JournalGallery";
+import {TopicNav,Breadcrumb} from "../../../../components/TopicNav";
+import {TOPICS,topicBySlug,topicArticles,topicUrl,breadcrumbData,siteUrl} from "../../../../lib/topics";
+export function generateStaticParams(){return TOPICS.map(t=>({topic:t.slug}))}
+export async function generateMetadata({params}){const t=topicBySlug((await params).topic);if(!t)return {};return {title:t.title+" | Style Journal",description:t.description,alternates:{canonical:topicUrl(t)},openGraph:{title:t.title,description:t.description,url:topicUrl(t)}}}
+export default async function TopicPage({params}){const t=topicBySlug((await params).topic);if(!t)notFound();const path=topicUrl(t),crumbs=[["Home","/"],["Style Journal","/journal"],[t.title,path]],articles=topicArticles(t);const collection={"@context":"https://schema.org","@type":"CollectionPage",name:t.title,description:t.description,url:siteUrl+path,mainEntity:{"@type":"ItemList",itemListElement:articles.map((a,i)=>({"@type":"ListItem",position:i+1,url:siteUrl+"/journal/"+a.slug,name:a.title}))}};
+return <><Header/><main className="wrap section journal-page"><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(breadcrumbData(crumbs))}}/><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(collection)}}/><Breadcrumb items={crumbs}/><header className="topic-header"><p className="eyebrow">The style journal</p><h1>{t.title}</h1><p>{t.description}</p></header><TopicNav active={t.slug}/><div className="journal-grid">{articles.map(a=><ArticleCard key={a.slug} article={a}/>)}</div><section className="topic-cta"><h2>Turn these ideas into your own outfits.</h2><a className="button primary" href="/app">Open my wardrobe</a></section></main><Footer/></>}

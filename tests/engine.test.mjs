@@ -41,3 +41,36 @@ test('limited wardrobe stays honest when changing style',()=>{
  const b=buildOutfits(three,'mild','casual',{}, {style:'tailored',mode:'balanced'});
  assert.equal(a.length,1);assert.equal(b.length,1);assert.equal(a[0].id,b[0].id);assert.equal(b[0].styleMatched,false);
 });
+
+import {retailerComparison} from '../lib/affiliate.js';
+import {TOPICS,SITE_PAGES,topicArticles,topicUrl,breadcrumbData} from '../lib/topics.js';
+test('Amazon and ASOS options are separate and never link to an unapproved product',()=>{
+ const c={id:'c',name:'Black blazer'},amazon={itemId:'c',provider:'amazon',department:'women',approved:true,productVerified:true,asin:'B012345678',product:'Test blazer'},asos={itemId:'c',provider:'sovrn',name:'ASOS',department:'women',approved:true,productVerified:true,networkApproved:true,destinationVerified:true,product:'Test ASOS blazer',productUrl:'https://www.asos.com/us/example/prd/12345678',url:'https://sovrn.co/test'};
+ const config={offers:[amazon,asos],tag:'example-20',amazonEnabled:true};
+ assert.deepEqual(retailerComparison(c,'women',config).map(r=>r.id),['amazon','asos']);
+ assert.equal(retailerComparison(c,'women',config).filter(r=>r.offer).length,2);
+ assert.equal(retailerComparison(c,'men',config).filter(r=>r.offer).length,0);
+ assert.equal(retailerComparison(c,'women',{...config,offers:[{...asos,productUrl:'https://www.asos.com/us/women/'}]})[1].offer,null);
+ assert.equal(retailerComparison(c,'women',{...config,offers:[{...asos,networkApproved:false}]})[1].offer,null);
+ assert.equal(retailerComparison(c,'women',{...config,offers:[{...asos,destinationVerified:false}]})[1].offer,null);
+ assert.equal(retailerComparison(c,'women',{...config,offers:[{...asos,url:asos.productUrl}]})[1].offer,null);
+});
+test('retailer quality and value outrank commission, even within the same store',()=>{
+ const c={id:'c'},base={itemId:'c',provider:'amazon',department:'all',approved:true,productVerified:true,asin:'B012345678',product:'Better',editorialScore:9,valueScore:8,verifiedEpc:0.1},other={...base,asin:'B012345679',product:'Higher commission',editorialScore:5,valueScore:9,verifiedEpc:4};
+ const config={offers:[other,base],tag:'example-20',amazonEnabled:true};
+ assert.equal(retailerComparison(c,'all',config)[0].offer.product,'Better');
+ assert.equal(retailerComparison(c,'all',{...config,offers:[{...other,editorialScore:9,valueScore:8},base]})[0].offer.product,'Higher commission');
+});
+test('every journal article belongs to one crawlable topic and sitemap covers information pages',()=>{
+ assert.equal(TOPICS.length,6);assert.deepEqual(new Set(TOPICS.flatMap(t=>topicArticles(t).map(a=>a.slug))),new Set(ARTICLES.map(a=>a.slug)));
+ for(const t of TOPICS){assert.ok(topicArticles(t).length);assert.ok(topicUrl(t).startsWith('/journal/topics/'))}
+ for(const p of ['/about','/contact','/site-map','/journal'])assert.ok(SITE_PAGES.some(x=>x[1]===p));
+ assert.equal(breadcrumbData([['Home','/'],['Winter','/journal/topics/winter']]).itemListElement[1].position,2);
+});
+test('taste ranking preserves the mathematically correct unlock count',()=>{
+ const closet=[...STYLE_CATALOG.casual,...STYLE_CATALOG.urban]; for(const style of ['casual','urban','tailored']){
+  const picks=rankGapFillCandidates(closet,'mild','all',{style,mode:'classic'});
+  const ordinary=rankGapFillCandidates(closet,'mild');assert.deepEqual(new Map(picks.map(r=>[r.candidate.id,r.unlocked])),new Map(ordinary.map(r=>[r.candidate.id,r.unlocked])));
+  assert.ok(picks.every((r,i)=>i===0||picks[i-1].unlocked>=r.unlocked));
+ }
+});

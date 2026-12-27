@@ -1,0 +1,5 @@
+import {Header,Footer} from "../../components/SiteChrome";
+import {Breadcrumb} from "../../components/TopicNav";
+import {TOPICS,SITE_PAGES,topicArticles,topicUrl,breadcrumbData} from "../../lib/topics";
+export const metadata={title:"Site map",description:"Find Tansu's wardrobe app, seasonal style guides, topics and information pages in one place.",alternates:{canonical:"/site-map"}};
+export default function SiteMap(){const crumbs=[["Home","/"],["Site map","/site-map"]];return <><Header/><main className="wrap info-page"><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(breadcrumbData(crumbs))}}/><Breadcrumb items={crumbs}/><h1>Site map</h1><p className="subtle">Explore everything on Tansu.</p><div className="info-grid sitemap-grid"><section className="panel"><h2>Pages</h2><ul>{SITE_PAGES.filter(([,p])=>p!=="/site-map").map(([n,p])=><li key={p}><a href={p}>{n}</a></li>)}</ul></section>{TOPICS.map(t=><section className="panel" key={t.slug}><h2><a href={topicUrl(t)}>{t.title}</a></h2><ul>{topicArticles(t).map(a=><li key={a.slug}><a href={"/journal/"+a.slug}>{a.title}</a></li>)}</ul></section>)}</div></main><Footer/></>}

@@ -1,0 +1,3 @@
+import {TOPICS,topicUrl} from "../lib/topics";
+export function TopicNav({active}){return <nav className="topic-nav" aria-label="Journal topics"><a className={!active?"active":""} aria-current={!active?"page":undefined} href="/journal">All guides</a>{TOPICS.map(t=><a className={active===t.slug?"active":""} aria-current={active===t.slug?"page":undefined} key={t.slug} href={topicUrl(t)}>{t.title}</a>)}</nav>}
+export function Breadcrumb({items}){return <nav className="article-breadcrumb" aria-label="Breadcrumb">{items.map(([label,url],i)=><span key={url}>{i>0&&" / "}{i===items.length-1?<span aria-current="page">{label}</span>:<a href={url}>{label}</a>}</span>)}</nav>}
